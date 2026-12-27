@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MKV to TV</title>
+<meta name="description" content="Turn an MKV into an MP4 your iPhone can AirPlay. Runs on your device, nothing is uploaded.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MKV to TV">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f4b72f'/%3E%3Crect x='5' y='8' width='22' height='14' rx='2' fill='%23231a12'/%3E%3Cpath d='M11 26h10' stroke='%23231a12' stroke-width='2.5'/%3E%3C/svg%3E">
+<script type="importmap">{"imports":{"mediabunny":"./lib/mediabunny.mjs"}}</script>
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#f4b72f,#123c3d);--ink:light-dark(#231a12,#f7edda);--soft:light-dark(#5b4212,#b9cdc6);--panel:light-dark(#fff8e8,#0c2b2c);--act:light-dark(#0c5a5c,#f4b72f);--onact:light-dark(#fff,#231a12);--bad:light-dark(#9c2412,#ffab94)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 56px}
+a.pick{text-decoration:none}
+h1{text-wrap:balance;font-size:34px;line-height:1.08;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 8px}
+p{margin:0 0 12px}
+.soft{color:var(--soft)}
+.tv{margin:20px 0 34px;position:relative;background:#17120e;border-radius:12px;padding:8px}
+.tv::after{content:"";position:absolute;left:24%;right:24%;bottom:-14px;height:6px;border-radius:3px;background:#17120e}
+.tv::before{content:"";position:absolute;left:47%;right:47%;bottom:-10px;height:12px;background:#17120e}
+.screen{aspect-ratio:16/9;border-radius:6px;background:#2a221b;color:#fff5e0;display:grid;place-items:center;text-align:center;overflow:hidden;position:relative}
+.screen video{width:100%;height:100%;background:#000;display:block}
+#msg{padding:12px;position:relative}
+#big{font-size:clamp(26px,9vw,54px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#small{font-size:15px;color:#e3d3b4;overflow-wrap:anywhere}
+#bar{position:absolute;inset:auto 0 0 0;height:8px;background:#f4b72f;transform-origin:0 0;transform:scaleX(0)}
+button,.pick{appearance:none;border:0;font:inherit;font-weight:650;min-height:52px;padding:12px 18px;border-radius:14px;width:100%;display:block;text-align:center;cursor:pointer;margin:0 0 10px}
+.main{background:var(--act);color:var(--onact)}
+.alt{background:var(--panel);color:var(--ink)}
+.pick{position:relative}.pick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+button:focus-visible,.pick:focus-within,select:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+section{background:var(--panel);border-radius:18px;padding:18px;margin:0 0 14px}
+label.row{display:block;margin:0 0 12px;font-weight:600}
+select{display:block;font:inherit;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border-radius:10px;border:2px solid var(--soft);background:var(--panel);color:var(--ink)}
+label.tick{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}.tick input{width:22px;height:22px;flex:none;margin:2px 0;accent-color:var(--act)}
+ol{margin:0;padding-left:1.3em}li{margin:0 0 8px}
+#offline{animation:late 0s 4s both}@keyframes late{from{opacity:0;position:absolute}to{opacity:1;position:static}}
+.bad{color:var(--bad);font-weight:600}
+</style></head><body><main>
+<h1>Play an MKV on your TV</h1>
+<p class="soft">Repacks the film as an MP4 that AirPlay understands. It stays on this device.</p>
+
+<div class="tv"><div class="screen">
+  <div id="msg" aria-live="polite"><div id="big">No film yet</div><div id="small">Choose one below</div></div>
+  <video id="video" controls playsinline x-webkit-airplay="allow" hidden></video>
+  <div id="bar"></div>
+</div></div>
+
+<p id="offline" class="bad">The converter hasn't loaded. This page only works from its web address in Safari, not from the Files app.</p>
+
+<p id="err" class="bad" role="alert" hidden></p>
+
+<label class="pick main" id="pickBox"><span id="pickText">Choose MKV file</span><input id="file" type="file"></label>
+
+<section id="opts" hidden>
+  <p id="info"></p>
+  <p id="warn" class="bad" hidden></p>
+  <label class="row" id="audioRow">Audio track<select id="audio"></select></label>
+  <label class="tick" id="surroundRow" hidden><input type="checkbox" id="surround"><span>Keep Dolby surround sound. Leave off if the TV plays without sound.</span></label>
+  <button class="main" id="go">Make it TV ready</button>
+</section>
+
+<button class="alt" id="stop" hidden>Cancel</button>
+
+<section id="done" hidden>
+  <h2>Save it, then AirPlay</h2>
+  <button class="main" id="share">Save to Photos or Files</button>
+  <a class="pick alt" id="dl">Download MP4</a>
+  <ol>
+    <li>Tap Save and choose Save Video, or Save to Files for a long film.</li>
+    <li>Open it from Photos or Files.</li>
+    <li>Tap the AirPlay icon and pick your TV.</li>
+  </ol>
+  <p class="soft" style="margin:12px 0">Casting straight from this page usually hangs, because the TV can't reach a file that exists only inside the browser.</p>
+  <button class="alt" id="clear">Delete the copy kept in this browser</button>
+</section>
+
+<section>
+  <h2>If a film won't convert</h2>
+  <p>Open it in VLC, then use Screen Mirroring in Control Center in place of VLC's AirPlay button. That sends the picture as well as the sound.</p>
+  <p class="soft" style="margin:0">Subtitles inside the MKV are not carried over.</p>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
